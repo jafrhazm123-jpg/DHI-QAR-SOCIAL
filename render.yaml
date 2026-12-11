@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: dhi-qar-social
+    runtime: docker
+    plan: free
+    autoDeploy: true
