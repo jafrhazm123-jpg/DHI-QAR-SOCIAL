@@ -1,5 +1,8 @@
 
-import os, sqlite3, secrets, hashlib
+import os
+import sqlite3
+import secrets
+import hashlib
 
 db_path = os.getenv("DATABASE_PATH", "data.db")
 username = os.getenv("OWNER_USERNAME", "owner")
@@ -12,7 +15,9 @@ salt = secrets.token_hex(16)
 pw_hash = hashlib.scrypt(
     password.encode(),
     salt=bytes.fromhex(salt),
-    n=2**14, r=8, p=1
+    n=2**14,
+    r=8,
+    p=1
 ).hex()
 
 con = sqlite3.connect(db_path)
