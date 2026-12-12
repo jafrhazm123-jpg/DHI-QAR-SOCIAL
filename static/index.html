@@ -1,0 +1,98 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ذي قار | DHI QAR SOCIAL</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d0b;color:#e9fff0;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#101a14;border-bottom:1px solid #1d5a35}
+h1{margin:0;color:#48ed83}
+main{max-width:760px;margin:24px auto;padding:0 16px}
+.card{background:#111a14;border:1px solid #214a30;border-radius:16px;padding:18px;margin:14px 0}
+input,textarea,button{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #315a3e;background:#0a110c;color:#fff}
+button{background:#18a653;border:0;font-weight:bold;color:#031108}
+small{color:#9db8a5}
+.post{border-bottom:1px solid #294432;padding:12px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>ذي قار 🇮🇶</h1>
+<small>DHI QAR SOCIAL — مجتمع عراقي</small>
+</header>
+<main>
+<section class="card">
+<h2>مرحباً بك</h2>
+<p>منصة اجتماعية عراقية — النسخة التجريبية الأولى.</p>
+</section>
+<section class="card">
+<h2>إنشاء حساب</h2>
+<input id="ru" placeholder="اسم المستخدم">
+<input id="rp" type="password" placeholder="كلمة المرور">
+<button onclick="register()">إنشاء الحساب</button>
+</section>
+<section class="card">
+<h2>تسجيل الدخول</h2>
+<input id="lu" placeholder="اسم المستخدم">
+<input id="lp" type="password" placeholder="كلمة المرور">
+<button onclick="login()">دخول</button>
+<small id="status"></small>
+</section>
+<section class="card">
+<h2>اكتب منشوراً</h2>
+<textarea id="body" placeholder="شنو ببالك؟"></textarea>
+<button onclick="post()">نشر</button>
+<div id="posts"></div>
+</section>
+<section class="card">
+<h2>التوثيق</h2>
+<p>تتوفر طلبات باقات التوثيق التجريبية: شهرية، سنوية، مدى الحياة.</p>
+<small>لا توجد مدفوعات فعلية مفعّلة في هذه النسخة.</small>
+</section>
+</main>
+<script>
+let token="";
+async function api(path,data,auth=false){
+let r=await fetch(path,{
+method:data?"POST":"GET",
+headers:{"Content-Type":"application/json",...(auth?{Authorization:"Bearer "+token}:{})},
+body:data?JSON.stringify(data):undefined
+});
+let j=await r.json();
+if(!r.ok)throw Error(j.detail||"حدث خطأ");
+return j;
+}
+async function register(){
+try{
+await api("/api/register",{username:ru.value,password:rp.value});
+status.textContent="تم إنشاء الحساب. سجّل الدخول الآن.";
+}catch(e){status.textContent=e.message}
+}
+async function login(){
+try{
+let x=await api("/api/login",{username:lu.value,password:lp.value});
+token=x.token;
+status.textContent="تم تسجيل الدخول: "+x.username;
+loadPosts();
+}catch(e){status.textContent=e.message}
+}
+async function post(){
+try{
+await api("/api/posts",{body:body.value},true);
+body.value="";
+loadPosts();
+}catch(e){status.textContent=e.message}
+}
+async function loadPosts(){
+try{
+let p=await api("/api/posts");
+posts.innerHTML=p.map(x=>`<div class="post"><b>${x.username}</b><p>${x.body}</p></div>`).join("");
+}catch(e){}
+}
+loadPosts();
+</script>
+</body>
+</html>
