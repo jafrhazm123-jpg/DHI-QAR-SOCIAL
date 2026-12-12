@@ -1,17 +1,18 @@
-
 import os
-import sqlite3
 import secrets
 import hashlib
+import psycopg
+from datetime import datetime, timezone
 
-db_path = os.getenv("DATABASE_PATH", "data.db")
+DATABASE_URL = os.getenv("DATABASE_URL")
 username = os.getenv("OWNER_USERNAME", "owner")
 password = os.getenv("OWNER_PASSWORD")
 
-if not password:
-    raise SystemExit("Set OWNER_PASSWORD before running this script.")
+if not DATABASE_URL or not password:
+    raise SystemExit("DATABASE_URL and OWNER_PASSWORD are required.")
 
 salt = secrets.token_hex(16)
+
 pw_hash = hashlib.scrypt(
     password.encode(),
     salt=bytes.fromhex(salt),
@@ -20,21 +21,18 @@ pw_hash = hashlib.scrypt(
     p=1
 ).hex()
 
-con = sqlite3.connect(db_path)
-con.execute("""
-CREATE TABLE IF NOT EXISTS users(
-    id INTEGER PRIMARY KEY,
-    username TEXT UNIQUE,
-    salt TEXT,
-    password_hash TEXT,
-    created_at TEXT
-)
-""")
+with psycopg.connect(DATABASE_URL) as con:
+    con.execute("""
+        INSERT INTO users(username, salt, password_hash, created_at)
+        VALUES(%s, %s, %s, %s)
+        ON CONFLICT(username) DO UPDATE SET
+            salt = EXCLUDED.salt,
+            password_hash = EXCLUDED.password_hash
+    """, (
+        username,
+        salt,
+        pw_hash,
+        datetime.now(timezone.utc)
+    ))
 
-con.execute(
-    "INSERT OR REPLACE INTO users(username,salt,password_hash,created_at) VALUES(?,?,?,datetime('now'))",
-    (username, salt, pw_hash)
-)
-
-con.commit()
 print("Owner account prepared:", username)
